@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جدول المذاكرة التفاعلي</title>
+
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
+                        'glow': '0 0 0 3px rgba(59, 130, 246, 0.18)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base Typography & Smooth Scrolling */
+        html {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Custom Lesson Checkbox */
+        .lesson-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 1.45rem;
+            height: 1.45rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.5rem;
+            background-color: #ffffff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+
+        .dark .lesson-checkbox {
+            background-color: #1e293b;
+            border-color: #475569;
+        }
+
+        .lesson-checkbox:hover {
+            border-color: #3b82f6;
+            transform: scale(1.07);
+        }
+
+        .lesson-checkbox:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+            transform: scale(1);
+        }
+
+        .lesson-checkbox:checked::after {
+            content: '';
+            width: 0.4rem;
+            height: 0.75rem;
+            border: solid white;
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg) translate(-1px, -1px);
+        }
+
+        /* Subtle Pulse for Today Badge */
+        @keyframes softPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.88; transform: scale(1.03); }
+        }
+        .badge-today {
+            animation: softPulse 2.4s infinite ease-in-out;
+        }
+
+        /* Toast Slide Animation */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+
+        /* Drag & Drop Visual Cue inside Editor */
+        .editor-lesson-row.dragging {
+            opacity: 0.45;
+            border-style: dashed;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+
+        /* Clean A4 Print Layout */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: 9.5pt !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            .print-table-wrapper {
+                border: none !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 9pt !important;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 5px 8px !important;
+                color: #0f172a !important;
+                background-color: #ffffff !important;
+            }
+            th {
+                background-color: #f1f5f9 !important;
+                font-weight: 700 !important;
+            }
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .lesson-checkbox {
+                width: 13px !important;
+                height: 13px !important;
+                border: 1.5px solid #64748b !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .lesson-checkbox:checked {
+                background-color: #10b981 !important;
+                border-color: #10b981 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-blue-500 selection:text-white">
+
+    <!-- Celebration Confetti Canvas -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 no-print"></canvas>
+
+    <!-- Print-Only Clean Header -->
+    <div class="hidden print-only text-center border-b-2 border-slate-800 pb-3 mb-4">
+        <h1 class="text-xl font-extrabold text-slate-900">جدول المذاكرة التفاعلي</h1>
+        <p class="text-xs text-slate-600 mt-1">السبت 28 نوفمبر – الثلاثاء 15 ديسمبر | نسبة الإنجاز: <span id="print-summary-text">0 / 34 (0%)</span></p>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex items-center justify-between gap-3">
+                
+                <!-- Brand & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">الجدول الجايب اجلنا</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-bold">Made By Belal So He Doesn't Fall In DZS (Dog Zangtaiton Syndrome)</p>
+                    </div>
+                </div>
+
+                <!-- Header Right Controls: Print A4 + Dark Mode -->
+                <div class="flex items-center gap-2">
+                    <button id="print-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-[0.98]">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        <span>طباعة الجدول A4</span>
+                    </button>
+
+                    <button id="theme-toggle-btn" type="button" title="تبديل المظهر" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 print-container">
+
+        <!-- Dashboard Section: Overall Progress + 5 Subject Cards -->
+        <section class="space-y-4 no-print" aria-label="لوحة متابعة الإنجاز">
+            
+            <!-- Overall Progress Banner -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-soft">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3.5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">نسبة الإنجاز الكلية</h2>
+                            <span id="overall-percent-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">0%</span>
+                        </div>
+                        <p id="motivational-quote" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">ابدأ بتعليم الدروس التي أنهيتها لمتابعة تقدمك خطوة بخطوة 🚀</p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 self-start sm:self-auto">
+                        <div class="text-center">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">المنجز</div>
+                            <div id="overall-count-text" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400">0 / 34</div>
+                        </div>
+                        <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+                        <div class="text-center">
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">المتبقي</div>
+                            <div id="remaining-count-text" class="text-lg sm:text-xl font-extrabold text-slate-700 dark:text-slate-200">34</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overall Progress Bar -->
+                <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/50 dark:border-slate-700/50">
+                    <div id="overall-progress-bar" class="h-full rounded-full bg-gradient-to-l from-emerald-500 via-teal-500 to-blue-600 transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 5 Color-Coded Subject Summary Cards (Clickable Filters) -->
+            <div id="subject-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Interactive Filters & Search Toolbar -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-soft space-y-3.5 no-print">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                
+                <!-- Status Filter Buttons -->
+                <div class="flex items-center flex-wrap gap-1.5" role="group" aria-label="تصفية حسب الحالة">
+                    <button type="button" data-status-filter="all" class="status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-sm">
+                        الكل
+                    </button>
+                    <button type="button" data-status-filter="today" class="status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                        اليوم (28 نوفمبر)
+                    </button>
+                    <button type="button" data-status-filter="pending" class="status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                        المتبقي
+                    </button>
+                    <button type="button" data-status-filter="completed" class="status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+                        المكتمل
+                    </button>
+                </div>
+
+                <!-- Search Input & View Toggle -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative flex-1 sm:flex-initial min-w-[220px]">
+                        <input id="search-input" type="text" placeholder="ابحث بالدرس أو الوحدة أو اليوم..." class="w-full pr-9 pl-8 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500 focus:shadow-glow transition">
+                        <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <button id="clear-search-btn" type="button" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- View Switcher -->
+                    <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200/70 dark:border-slate-700">
+                        <button id="view-table-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span>الجدول</span>
+                        </button>
+                        <button id="view-cards-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                            <span>بطاقات</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject Filter Pills ("الكل" + 5 Subjects) -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span class="text-xs font-bold text-slate-400 dark:text-slate-500 flex-shrink-0">تصفية بالمادة:</span>
+                <button type="button" data-subject-filter="all" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 transition flex-shrink-0">الكل</button>
+                <button type="button" data-subject-filter="math" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 transition flex-shrink-0">📐 الرياضيات</button>
+                <button type="button" data-subject-filter="science" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 transition flex-shrink-0">🔬 العلوم</button>
+                <button type="button" data-subject-filter="arabic" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition flex-shrink-0">📖 اللغة العربية</button>
+                <button type="button" data-subject-filter="social" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition flex-shrink-0">🌍 الدراسات الاجتماعية</button>
+                <button type="button" data-subject-filter="english" class="subject-pill px-3 py-1 rounded-full text-xs font-bold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition flex-shrink-0">🔤 اللغة الإنجليزية</button>
+            </div>
+        </section>
+
+        <!-- Schedule Display Section -->
+        <section id="schedule-container" aria-label="جدول الدروس">
+            <!-- Table View -->
+            <div id="table-view-wrapper" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden print-table-wrapper">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/95 dark:bg-slate-800/85 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-extrabold">
+                                <th class="py-3.5 px-4 w-44 sm:w-56">اليوم والتاريخ</th>
+                                <th class="py-3.5 px-4">الدروس والملاحظات</th>
+                                <th class="py-3.5 px-4 w-32 text-center no-print">حالة اليوم</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                            <!-- Rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cards View -->
+            <div id="cards-view-wrapper" class="hidden grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 no-print">
+                <!-- Cards injected dynamically -->
+            </div>
+
+            <!-- Empty Filter State -->
+            <div id="empty-state" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200/80 dark:border-slate-800 shadow-soft no-print">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">🔍</div>
+                <h3 class="text-base font-extrabold text-slate-800 dark:text-white">لا توجد دروس مطابقة للتصفية الحالية</h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">جرب اختيار "الكل" أو مسح عبارة البحث لإظهار جميع أيام الجدول.</p>
+                <button id="reset-filters-btn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition">عرض كل الجدول</button>
+            </div>
+        </section>
+
+        <!-- FEATURE 3: Bottom Footer Action Area (تحت خالص) -->
+        <footer class="pt-4 pb-8 no-print">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-soft flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <!-- Primary Button: Edit Subjects & Move Between Days -->
+                <button id="open-editor-btn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-l from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm sm:text-base shadow-md shadow-blue-500/20 transition active:scale-[0.98]">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    <span>تعديل المواد والجدول</span>
+                </button>
+
+                <!-- Secondary/Danger-Outline Button: Reset Schedule -->
+                <button id="open-reset-modal-btn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800/80 font-extrabold text-sm sm:text-base transition active:scale-[0.98]">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>إعادة الضبط</span>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ================= MODALS (No browser alert() or confirm()) ================= -->
+
+    <!-- FEATURE 1: Completion Note Modal (يظهر عند تعليم الدرس كمكتمل أو عند تعديل ملاحظته) -->
+    <div id="lesson-note-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-base">📝</span>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">ملاحظات المذاكرة للدرس</h3>
+                </div>
+                <button type="button" id="close-lesson-note-x" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+            </div>
+
+            <!-- Selected Lesson Preview -->
+            <div id="note-modal-lesson-info" class="mt-3.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 flex items-center gap-2.5 flex-wrap">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Quick-Tap Helper Chips -->
+            <div class="mt-4">
+                <div class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">إضافة سريعة (اضغط للإضافة أو الإزالة):</div>
+                <div id="note-quick-chips" class="flex flex-wrap gap-2">
+                    <button type="button" data-chip-text="✅ تم حل التدريبات" class="note-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 transition">✅ تم حل التدريبات</button>
+                    <button type="button" data-chip-text="🔄 تمت المراجعة" class="note-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 transition">🔄 تمت المراجعة</button>
+                    <button type="button" data-chip-text="⚠️ سبت جزء للمراجعة" class="note-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-amber-400 transition">⚠️ سبت جزء للمراجعة</button>
+                    <button type="button" data-chip-text="📝 حل أسئلة امتحانات" class="note-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-purple-400 transition">📝 حل أسئلة امتحانات</button>
+                </div>
+            </div>
+
+            <!-- Note Textarea -->
+            <div class="mt-4">
+                <textarea id="lesson-note-textarea" rows="4" placeholder="اكتب ملاحظاتك هنا: إيه اللي اتذاكر واتحل؟ إيه اللي اتراجع؟ أو لو سبت حاجة ترجعلها بعدين..." class="w-full p-3.5 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500 focus:shadow-glow transition leading-relaxed"></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center justify-end gap-2.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" id="skip-lesson-note-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    تخطي
+                </button>
+                <button type="button" id="save-lesson-note-btn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                    حفظ الملاحظة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FEATURE 2: Comprehensive Schedule & Subjects Editor Modal -->
+    <div id="schedule-editor-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-2 sm:p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/50 flex-shrink-0">
+                <div>
+                    <h3 class="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>🛠️</span>
+                        <span>تعديل المواد والجدول ونقل الدروس بين الأيام</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">عدّل المادة أو اسم الدرس أو انقله لأي يوم آخر بضغطة واحدة، ثم اضغط "حفظ التعديلات".</p>
+                </div>
+                <button type="button" id="close-editor-x" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition">✕</button>
+            </div>
+
+            <!-- Add New Lesson Bar + Day Filter inside Editor -->
+            <div class="px-5 py-3.5 bg-blue-50/60 dark:bg-blue-950/25 border-b border-slate-200 dark:border-slate-800 space-y-3 flex-shrink-0">
+                <!-- + Add New Lesson Section -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">اليوم</label>
+                        <select id="editor-new-day" class="w-full p-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500"></select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">المادة</label>
+                        <select id="editor-new-subject" class="w-full p-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                            <option value="math">📐 رياضيات</option>
+                            <option value="science">🔬 علوم</option>
+                            <option value="arabic">📖 عربي</option>
+                            <option value="social">🌍 دراسات</option>
+                            <option value="english">🔤 إنجليزي</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">اسم الدرس الجديد</label>
+                        <input id="editor-new-title" type="text" placeholder="مثال: الوحدة 4 - مراجعة عامة" class="w-full p-2 rounded-xl text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button id="editor-add-lesson-btn" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs shadow-sm transition flex items-center justify-center gap-1">
+                            <span>+ إضافة درس جديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Editor by Specific Day -->
+                <div class="flex items-center gap-2 pt-2 border-t border-blue-200/60 dark:border-blue-900/50">
+                    <label for="editor-day-filter" class="text-xs font-bold text-slate-600 dark:text-slate-300 flex-shrink-0">تصفية العرض حسب اليوم:</label>
+                    <select id="editor-day-filter" class="p-1.5 px-3 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                        <option value="all">عرض كل الأيام (18 يوم)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Scrollable Days & Lessons Editor List -->
+            <div id="editor-days-list" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60 flex items-center justify-between gap-3 flex-shrink-0">
+                <span id="editor-total-counter" class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الدروس: 34 درس</span>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" id="cancel-editor-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 transition">
+                        إلغاء
+                    </button>
+                    <button type="button" id="save-editor-btn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-500/20 transition">
+                        حفظ التعديلات
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3 text-2xl">⚠️</div>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">إعادة ضبط الجدول والتقدم؟</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">سيتم استعادة الجدول الأصلي (34 درساً) ومسح جميع علامات الإنجاز والملاحظات المحفوظة. هل أنت متأكد؟</p>
+            <div class="flex items-center justify-center gap-2.5 mt-5">
+                <button type="button" id="cancel-reset-btn" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition">تراجع</button>
+                <button type="button" id="confirm-reset-btn" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition">نعم، إعادة الضبط</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Main Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInWithCustomToken, 
+            signInAnonymously, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. SUBJECT METADATA & COLOR PALETTE
+        // ==========================================
+        const SUBJECTS = {
+            math: {
+                id: 'math',
+                name: 'الرياضيات',
+                shortName: 'رياضيات',
+                icon: '📐',
+                badgeBg: 'bg-rose-50 dark:bg-rose-950/70',
+                badgeText: 'text-rose-700 dark:text-rose-300',
+                badgeBorder: 'border-rose-200 dark:border-rose-800/80',
+                barColor: 'bg-rose-600 dark:bg-rose-500',
+                cardAccent: 'border-t-4 border-t-rose-500'
+            },
+            science: {
+                id: 'science',
+                name: 'العلوم',
+                shortName: 'علوم',
+                icon: '🔬',
+                badgeBg: 'bg-emerald-50 dark:bg-emerald-950/70',
+                badgeText: 'text-emerald-700 dark:text-emerald-300',
+                badgeBorder: 'border-emerald-200 dark:border-emerald-800/80',
+                barColor: 'bg-emerald-600 dark:bg-emerald-500',
+                cardAccent: 'border-t-4 border-t-emerald-500'
+            },
+            arabic: {
+                id: 'arabic',
+                name: 'اللغة العربية',
+                shortName: 'عربي',
+                icon: '📖',
+                badgeBg: 'bg-amber-50 dark:bg-amber-950/70',
+                badgeText: 'text-amber-700 dark:text-amber-300',
+                badgeBorder: 'border-amber-200 dark:border-amber-800/80',
+                barColor: 'bg-amber-500 dark:bg-amber-500',
+                cardAccent: 'border-t-4 border-t-amber-500'
+            },
+            social: {
+                id: 'social',
+                name: 'الدراسات الاجتماعية',
+                shortName: 'دراسات',
+                icon: '🌍',
+                badgeBg: 'bg-blue-50 dark:bg-blue-950/70',
+                badgeText: 'text-blue-700 dark:text-blue-300',
+                badgeBorder: 'border-blue-200 dark:border-blue-800/80',
+                barColor: 'bg-blue-600 dark:bg-blue-500',
+                cardAccent: 'border-t-4 border-t-blue-500'
+            },
+            english: {
+                id: 'english',
+                name: 'اللغة الإنجليزية',
+                shortName: 'إنجليزي',
+                icon: '🔤',
+                badgeBg: 'bg-purple-50 dark:bg-purple-950/70',
+                badgeText: 'text-purple-700 dark:text-purple-300',
+                badgeBorder: 'border-purple-200 dark:border-purple-800/80',
+                barColor: 'bg-purple-600 dark:bg-purple-500',
+                cardAccent: 'border-t-4 border-t-purple-500'
+            }
+        };
+
+        // ==========================================
+        // 2. EXACT 34-LESSON DEFAULT SCHEDULE DATA
+        // ==========================================
+        const DEFAULT_SCHEDULE = [
+            {
+                dayId: 'day-01',
+                dateLabel: 'السبت 28 نوفمبر',
+                isToday: true,
+                tag: 'اليوم',
+                tagType: 'today',
+                lessons: [
+                    { id: 'l-01', subject: 'math', title: 'الوحدة 3 (الدرس 1)' },
+                    { id: 'l-02', subject: 'english', title: 'Unit 5 (Lessons 1 & 2)' }
+                ]
+            },
+            {
+                dayId: 'day-02',
+                dateLabel: 'الأحد 29 نوفمبر',
+                lessons: [
+                    { id: 'l-03', subject: 'science', title: 'الوحدة 3 (درس تمهيدي)' }
+                ]
+            },
+            {
+                dayId: 'day-03',
+                dateLabel: 'الإثنين 30 نوفمبر',
+                lessons: [
+                    { id: 'l-04', subject: 'math', title: 'الوحدة 2 (الدرس 6)' },
+                    { id: 'l-05', subject: 'arabic', title: 'الوحدة 2 (الدرس 1)' }
+                ]
+            },
+            {
+                dayId: 'day-04',
+                dateLabel: 'الثلاثاء 1 ديسمبر',
+                lessons: [
+                    { id: 'l-06', subject: 'science', title: 'الوحدة 3 (الدرس 1)' },
+                    { id: 'l-07', subject: 'social', title: 'الوحدة 3 (الدرس 1)' }
+                ]
+            },
+            {
+                dayId: 'day-05',
+                dateLabel: 'الأربعاء 2 ديسمبر',
+                lessons: [
+                    { id: 'l-08', subject: 'math', title: 'الوحدة 3 (الدرس 2)' },
+                    { id: 'l-09', subject: 'english', title: 'Unit 5 (Lessons 5 & 6)' }
+                ]
+            },
+            {
+                dayId: 'day-06',
+                dateLabel: 'الخميس 3 ديسمبر',
+                lessons: [
+                    { id: 'l-10', subject: 'social', title: 'الوحدة 3 (الدرس 2)' }
+                ]
+            },
+            {
+                dayId: 'day-07',
+                dateLabel: 'الجمعة 4 ديسمبر',
+                tag: 'يوم خفيف',
+                tagType: 'light',
+                lessons: [
+                    { id: 'l-11', subject: 'arabic', title: 'الوحدة 2 (الدرس 2)' }
+                ]
+            },
+            {
+                dayId: 'day-08',
+                dateLabel: 'السبت 5 ديسمبر',
+                lessons: [
+                    { id: 'l-12', subject: 'math', title: 'الوحدة 3 (الدرس 3)' },
+                    { id: 'l-13', subject: 'english', title: 'Unit 6 (Lessons 1 & 2)' }
+                ]
+            },
+            {
+                dayId: 'day-09',
+                dateLabel: 'الأحد 6 ديسمبر',
+                lessons: [
+                    { id: 'l-14', subject: 'science', title: 'الوحدة 3 (درس تمهيدي للدرس 2)' },
+                    { id: 'l-15', subject: 'arabic', title: 'الوحدة 2 (الدرس 3)' }
+                ]
+            },
+            {
+                dayId: 'day-10',
+                dateLabel: 'الإثنين 7 ديسمبر',
+                lessons: [
+                    { id: 'l-16', subject: 'math', title: 'الوحدة 3 (الدرس 4)' },
+                    { id: 'l-17', subject: 'social', title: 'الوحدة 3 (الدرس 3)' }
+                ]
+            },
+            {
+                dayId: 'day-11',
+                dateLabel: 'الثلاثاء 8 ديسمبر',
+                lessons: [
+                    { id: 'l-18', subject: 'science', title: 'الوحدة 3 (الدرس 2)' },
+                    { id: 'l-19', subject: 'arabic', title: 'الوحدة 2 (الدرس 4)' }
+                ]
+            },
+            {
+                dayId: 'day-12',
+                dateLabel: 'الأربعاء 9 ديسمبر',
+                lessons: [
+                    { id: 'l-20', subject: 'math', title: 'الوحدة 3 (الدرس 5)' },
+                    { id: 'l-21', subject: 'english', title: 'Unit 6 (Lesson 3)' }
+                ]
+            },
+            {
+                dayId: 'day-13',
+                dateLabel: 'الخميس 10 ديسمبر',
+                lessons: [
+                    { id: 'l-22', subject: 'social', title: 'الوحدة 4 (الدرس 1)' }
+                ]
+            },
+            {
+                dayId: 'day-14',
+                dateLabel: 'الجمعة 11 ديسمبر',
+                tag: 'يوم خفيف',
+                tagType: 'light',
+                lessons: [
+                    { id: 'l-23', subject: 'arabic', title: 'الوحدة 3 (الدرس 1)' }
+                ]
+            },
+            {
+                dayId: 'day-15',
+                dateLabel: 'السبت 12 ديسمبر',
+                lessons: [
+                    { id: 'l-24', subject: 'math', title: 'الوحدة 3 (الدرس 6)' },
+                    { id: 'l-25', subject: 'english', title: 'Unit 6 (Lessons 5 & 6)' }
+                ]
+            },
+            {
+                dayId: 'day-16',
+                dateLabel: 'الأحد 13 ديسمبر',
+                lessons: [
+                    { id: 'l-26', subject: 'science', title: 'الوحدة 4 (الدرس 1)' },
+                    { id: 'l-27', subject: 'arabic', title: 'الوحدة 3 (الدرس 2)' }
+                ]
+            },
+            {
+                dayId: 'day-17',
+                dateLabel: 'الإثنين 14 ديسمبر',
+                lessons: [
+                    { id: 'l-28', subject: 'math', title: 'الوحدة 3 (الدرس 7)' },
+                    { id: 'l-29', subject: 'social', title: 'الوحدة 4 (الدرس 2)' },
+                    { id: 'l-30', subject: 'arabic', title: 'الوحدة 3 (الدرس 3)' }
+                ]
+            },
+            {
+                dayId: 'day-18',
+                dateLabel: 'الثلاثاء 15 ديسمبر',
+                tag: 'مسك الختام خلااااص',
+                tagType: 'finale',
+                lessons: [
+                    { id: 'l-31', subject: 'math', title: 'الوحدة 4 (الدرس 1)' },
+                    { id: 'l-32', subject: 'math', title: 'الوحدة 4 (الدرس 2)' },
+                    { id: 'l-33', subject: 'science', title: 'الوحدة 4 (الدرس 2)' },
+                    { id: 'l-34', subject: 'arabic', title: 'الوحدة 3 (الدرس 4)' }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 3. STATE MANAGEMENT & PERSISTENCE
+        // ==========================================
+        const LOCAL_STORAGE_KEY = 'study_schedule_interactive_v2';
+        const THEME_STORAGE_KEY = 'study_schedule_theme_v2';
+
+        function cloneDefaultSchedule() {
+            return JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+        }
+
+        let appState = {
+            days: cloneDefaultSchedule(),
+            completedIds: {},   // { [lessonId]: true }
+            lessonNotes: {},    // { [lessonId]: string }
+            updatedAt: 0
+        };
+
+        let uiState = {
+            statusFilter: 'all',    // 'all' | 'today' | 'pending' | 'completed'
+            subjectFilter: 'all',   // 'all' | 'math' | 'science' | 'arabic' | 'social' | 'english'
+            searchQuery: '',
+            viewMode: 'table',      // 'table' | 'cards'
+            activeNoteLessonId: null,
+            editorDaysDraft: [],
+            editorDayFilter: 'all',
+            draggedItem: null
+        };
+
+        // Firebase References
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeFirestore = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        function loadFromLocalStorage() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.days) && parsed.days.length > 0) {
+                        appState = {
+                            days: parsed.days,
+                            completedIds: parsed.completedIds || {},
+                            lessonNotes: parsed.lessonNotes || {},
+                            updatedAt: parsed.updatedAt || 0
+                        };
+                    }
+                }
+            } catch (err) {
+                console.warn('Local storage read fallback:', err);
+            }
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                console.warn('Local storage write fallback:', err);
+            }
+        }
+
+        async function persistState() {
+            appState.updatedAt = Date.now();
+            saveToLocalStorage();
+
+            // Guard Firestore operations per Rule 3
+            if (!db || !currentUser) return;
+            try {
+                // Rule 1 Strict Path: /artifacts/{appId}/users/{userId}/{collectionName}/{documentId}
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'study_schedule', 'data_v2');
+                await setDoc(docRef, {
+                    daysJson: JSON.stringify(appState.days),
+                    completedIds: appState.completedIds,
+                    lessonNotes: appState.lessonNotes,
+                    updatedAt: appState.updatedAt
+                }, { merge: true });
+            } catch (err) {
+                console.error('Firestore persistence error:', err);
+            }
+        }
+
+        async function initFirebasePersistence() {
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+            try {
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Rule 3: Authenticate first and await before attaching Firestore listeners
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (unsubscribeFirestore) {
+                        unsubscribeFirestore();
+                        unsubscribeFirestore = null;
+                    }
+                    if (!user) return;
+
+                    const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'study_schedule', 'data_v2');
+                    unsubscribeFirestore = onSnapshot(
+                        docRef,
+                        (snap) => {
+                            if (snap.exists()) {
+                                const data = snap.data();
+                                const remoteUpdated = data.updatedAt || 0;
+                                if (remoteUpdated > appState.updatedAt && data.daysJson) {
+                                    try {
+                                        const parsedDays = JSON.parse(data.daysJson);
+                                        if (Array.isArray(parsedDays) && parsedDays.length > 0) {
+                                            appState = {
+                                                days: parsedDays,
+                                                completedIds: data.completedIds || {},
+                                                lessonNotes: data.lessonNotes || {},
+                                                updatedAt: remoteUpdated
+                                            };
+                                            saveToLocalStorage();
+                                            renderAll();
+                                        }
+                                    } catch (e) {
+                                        console.error('Error parsing daysJson:', e);
+                                    }
+                                }
+                            } else if (appState.updatedAt > 0) {
+                                persistState();
+                            }
+                        },
+                        (error) => {
+                            console.error('Firestore listener error:', error);
+                        }
+                    );
+                });
+            } catch (err) {
+                console.warn('Firebase unavailable, continuing with localStorage:', err);
+            }
+        }
+
+        // ==========================================
+        // 4. DATA & STATISTICS HELPERS
+        // ==========================================
+        function findLessonById(lessonId) {
+            for (const day of appState.days) {
+                const found = day.lessons.find(l => l.id === lessonId);
+                if (found) return { lesson: found, day };
+            }
+            return null;
+        }
+
+        function computeStats() {
+            let totalLessons = 0;
+            let completedLessons = 0;
+
+            const subjectStats = {
+                math: { total: 0, completed: 0 },
+                science: { total: 0, completed: 0 },
+                arabic: { total: 0, completed: 0 },
+                social: { total: 0, completed: 0 },
+                english: { total: 0, completed: 0 }
+            };
+
+            appState.days.forEach(day => {
+                day.lessons.forEach(lesson => {
+                    totalLessons++;
+                    if (subjectStats[lesson.subject]) {
+                        subjectStats[lesson.subject].total++;
+                    }
+                    if (appState.completedIds[lesson.id]) {
+                        completedLessons++;
+                        if (subjectStats[lesson.subject]) {
+                            subjectStats[lesson.subject].completed++;
+                        }
+                    }
+                });
+            });
+
+            return { totalLessons, completedLessons, subjectStats };
+        }
+
+        function isEnglishText(text) {
+            return /^[A-Za-z0-9\s&()\-.,:]+$/.test(text.trim());
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 5. DASHBOARD & SCHEDULE RENDERING
+        // ==========================================
+        function renderDashboard() {
+            const { totalLessons, completedLessons, subjectStats } = computeStats();
+            const percent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+            const remaining = totalLessons - completedLessons;
+
+            document.getElementById('overall-percent-badge').textContent = `${percent}%`;
+            document.getElementById('overall-count-text').textContent = `${completedLessons} / ${totalLessons}`;
+            document.getElementById('remaining-count-text').textContent = `${remaining}`;
+            document.getElementById('overall-progress-bar').style.width = `${percent}%`;
+            document.getElementById('print-summary-text').textContent = `${completedLessons} / ${totalLessons} (${percent}%)`;
+
+            const quoteEl = document.getElementById('motivational-quote');
+            if (completedLessons === 0) {
+                quoteEl.textContent = 'ابدأ بتعليم الدروس التي أنهيتها لمتابعة تقدمك خطوة بخطوة 🚀';
+            } else if (percent < 30) {
+                quoteEl.textContent = `بداية ممتازة! أنجزت ${completedLessons} من أصل ${totalLessons} درس 💪`;
+            } else if (percent < 60) {
+                quoteEl.textContent = 'أداء رائع! مستمر بقوة في إنجاز دروسك 🔥';
+            } else if (percent < 100) {
+                quoteEl.textContent = 'قربت تخلص الجدول بالكامل! استمر يا بطل 🌟';
+            } else {
+                quoteEl.textContent = 'مبروك! أتممت جميع دروس الجدول بنسبة 100% 🏆🎉';
+            }
+
+            // Render 5 Color-Coded Subject Cards
+            const grid = document.getElementById('subject-cards-grid');
+            grid.innerHTML = Object.values(SUBJECTS).map(subj => {
+                const st = subjectStats[subj.id];
+                const pct = st.total > 0 ? Math.round((st.completed / st.total) * 100) : 0;
+                const isSelected = uiState.subjectFilter === subj.id;
+                const activeRing = isSelected ? 'ring-2 ring-blue-500 dark:ring-blue-400 scale-[1.01]' : 'hover:border-slate-300 dark:hover:border-slate-700';
+
+                return `
+                    <button type="button" data-card-subject="${subj.id}" class="text-right bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-soft transition-all duration-200 ${subj.cardAccent} ${activeRing} flex flex-col justify-between">
+                        <div class="flex items-center justify-between w-full mb-2.5 gap-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-base sm:text-lg flex-shrink-0">${subj.icon}</span>
+                                <span class="font-extrabold text-xs sm:text-sm text-slate-800 dark:text-slate-100 truncate">${subj.name}</span>
+                            </div>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg flex-shrink-0 ${subj.badgeBg} ${subj.badgeText}">
+                                ${st.completed}/${st.total}
+                            </span>
+                        </div>
+                        <div class="w-full">
+                            <div class="flex justify-between text-[11px] font-bold text-slate-400 dark:text-slate-500 mb-1">
+                                <span>التقدم</span>
+                                <span>${pct}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full ${subj.barColor} transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('[data-card-subject]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const subjId = btn.getAttribute('data-card-subject');
+                    uiState.subjectFilter = (uiState.subjectFilter === subjId) ? 'all' : subjId;
+                    syncFilterPillsUI();
+                    renderAll();
+                });
+            });
+        }
+
+        function getFilteredDays() {
+            const query = uiState.searchQuery.trim().toLowerCase();
+
+            return appState.days.map(day => {
+                if (uiState.statusFilter === 'today' && !day.isToday) {
+                    return null;
+                }
+
+                const visibleLessons = day.lessons.filter(lesson => {
+                    const isDone = !!appState.completedIds[lesson.id];
+
+                    if (uiState.statusFilter === 'completed' && !isDone) return false;
+                    if (uiState.statusFilter === 'pending' && isDone) return false;
+                    if (uiState.subjectFilter !== 'all' && lesson.subject !== uiState.subjectFilter) return false;
+
+                    if (query) {
+                        const subjObj = SUBJECTS[lesson.subject];
+                        const note = appState.lessonNotes[lesson.id] || '';
+                        const haystack = `${day.dateLabel} ${subjObj?.name || ''} ${subjObj?.shortName || ''} ${lesson.title} ${note}`.toLowerCase();
+                        if (!haystack.includes(query)) return false;
+                    }
+                    return true;
+                });
+
+                if (visibleLessons.length === 0) return null;
+
+                return {
+                    ...day,
+                    visibleLessons
+                };
+            }).filter(Boolean);
+        }
+
+        function renderDayTagBadge(day) {
+            if (!day.tag) return '';
+            if (day.tagType === 'today') {
+                return `<span class="badge-today inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-600 text-white shadow-sm">✨ ${escapeHTML(day.tag)}</span>`;
+            }
+            if (day.tagType === 'light') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🌿 ${escapeHTML(day.tag)}</span>`;
+            }
+            if (day.tagType === 'finale') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-700">🏁 ${escapeHTML(day.tag)}</span>`;
+            }
+            return '';
+        }
+
+        function renderLessonRowHTML(dayId, lesson) {
+            const subj = SUBJECTS[lesson.subject] || SUBJECTS.math;
+            const isChecked = !!appState.completedIds[lesson.id];
+            const savedNote = appState.lessonNotes[lesson.id] || '';
+
+            const containerStyle = isChecked
+                ? 'bg-emerald-50/45 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-900/50'
+                : 'bg-slate-50/75 dark:bg-slate-800/45 border-slate-200/70 dark:border-slate-700/60 hover:border-blue-300 dark:hover:border-blue-700';
+
+            const titleStyle = isChecked
+                ? 'line-through text-slate-400 dark:text-slate-500'
+                : 'text-slate-800 dark:text-slate-100 font-bold';
+
+            const formattedTitle = isEnglishText(lesson.title)
+                ? `<span dir="ltr" class="inline-block">${escapeHTML(lesson.title)}</span>`
+                : `<span>${escapeHTML(lesson.title)}</span>`;
+
+            // Styled Note Box directly underneath the lesson row when a note exists
+            const noteBoxHTML = savedNote ? `
+                <div class="mt-2 mr-8 p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 flex items-start justify-between gap-2 text-xs text-amber-950 dark:text-amber-200">
+                    <div class="flex items-start gap-1.5 leading-relaxed whitespace-pre-line">
+                        <span class="flex-shrink-0 mt-0.5">📝</span>
+                        <span>${escapeHTML(savedNote)}</span>
+                    </div>
+                    <button type="button" data-edit-lesson-note="${lesson.id}" class="no-print flex-shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 font-bold text-[11px] transition">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        <span>تعديل الملاحظة</span>
+                    </button>
+                </div>
+            ` : '';
+
+            return `
+                <div class="p-2.5 sm:p-3 rounded-xl border transition-all ${containerStyle}">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-3 cursor-pointer select-none flex-1 min-w-0">
+                            <input type="checkbox" class="lesson-checkbox" data-lesson-id="${lesson.id}" data-day-id="${dayId}" ${isChecked ? 'checked' : ''}>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold border flex-shrink-0 ${subj.badgeBg} ${subj.badgeText} ${subj.badgeBorder}">
+                                <span>${subj.icon}</span>
+                                <span>${subj.shortName}</span>
+                            </span>
+                            <span class="text-xs sm:text-sm transition-colors truncate ${titleStyle}">
+                                ${formattedTitle}
+                            </span>
+                        </label>
+
+                        <!-- Subtle Add/Edit Note Icon Button -->
+                        <button type="button" data-edit-lesson-note="${lesson.id}" title="${savedNote ? 'تعديل الملاحظة' : 'إضافة ملاحظة للدرس'}" class="no-print p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-800 transition flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                    </div>
+                    ${noteBoxHTML}
+                </div>
+            `;
+        }
+
+        function renderSchedule() {
+            const filteredDays = getFilteredDays();
+            const tableWrapper = document.getElementById('table-view-wrapper');
+            const cardsWrapper = document.getElementById('cards-view-wrapper');
+            const emptyState = document.getElementById('empty-state');
+            const tbody = document.getElementById('schedule-table-body');
+
+            if (filteredDays.length === 0) {
+                tableWrapper.classList.add('hidden');
+                cardsWrapper.classList.add('hidden');
+                cardsWrapper.classList.remove('grid');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (uiState.viewMode === 'table') {
+                tableWrapper.classList.remove('hidden');
+                cardsWrapper.classList.add('hidden');
+                cardsWrapper.classList.remove('grid');
+            } else {
+                tableWrapper.classList.add('hidden');
+                cardsWrapper.classList.remove('hidden');
+                cardsWrapper.classList.add('grid');
+            }
+
+            // Table View
+            tbody.innerHTML = filteredDays.map(day => {
+                const totalInDay = day.lessons.length;
+                const doneInDay = day.lessons.filter(l => appState.completedIds[l.id]).length;
+                const isDayComplete = totalInDay > 0 && doneInDay === totalInDay;
+
+                const rowBg = day.isToday
+                    ? 'bg-blue-50/40 dark:bg-blue-950/20'
+                    : isDayComplete
+                        ? 'bg-emerald-50/25 dark:bg-emerald-950/10'
+                        : '';
+
+                const statusBadge = isDayComplete
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">✅ مكتمل</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${doneInDay} / ${totalInDay}</span>`;
+
+                return `
+                    <tr class="transition-colors ${rowBg}">
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="flex flex-col gap-1.5">
+                                <span class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHTML(day.dateLabel)}</span>
+                                <div>${renderDayTagBadge(day)}</div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 align-top">
+                            <div class="space-y-2">
+                                ${day.visibleLessons.map(lesson => renderLessonRowHTML(day.dayId, lesson)).join('')}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 align-middle text-center no-print">
+                            ${statusBadge}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Cards View
+            cardsWrapper.innerHTML = filteredDays.map(day => {
+                const totalInDay = day.lessons.length;
+                const doneInDay = day.lessons.filter(l => appState.completedIds[l.id]).length;
+                const isDayComplete = totalInDay > 0 && doneInDay === totalInDay;
+
+                const cardBorder = day.isToday
+                    ? 'border-blue-400 dark:border-blue-600 ring-2 ring-blue-500/20'
+                    : isDayComplete
+                        ? 'border-emerald-300 dark:border-emerald-800'
+                        : 'border-slate-200/80 dark:border-slate-800';
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border ${cardBorder} shadow-soft flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                                <div>
+                                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white">${escapeHTML(day.dateLabel)}</h3>
+                                    <div class="mt-1">${renderDayTagBadge(day)}</div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isDayComplete ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">
+                                    ${isDayComplete ? '✅ مكتمل' : `${doneInDay} / ${totalInDay}`}
+                                </span>
+                            </div>
+                            <div class="space-y-2">
+                                ${day.visibleLessons.map(lesson => renderLessonRowHTML(day.dayId, lesson)).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            bindScheduleEvents();
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderSchedule();
+        }
+
+        // ==========================================
+        // 6. FEATURE 1: COMPLETION NOTE MODAL LOGIC
+        // ==========================================
+        function openLessonNoteModal(lessonId) {
+            const found = findLessonById(lessonId);
+            if (!found) return;
+
+            const { lesson, day } = found;
+            const subj = SUBJECTS[lesson.subject] || SUBJECTS.math;
+            uiState.activeNoteLessonId = lessonId;
+
+            const infoEl = document.getElementById('note-modal-lesson-info');
+            infoEl.innerHTML = `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${subj.badgeBg} ${subj.badgeText} ${subj.badgeBorder}">
+                    <span>${subj.icon}</span>
+                    <span>${subj.name}</span>
+                </span>
+                <span class="font-extrabold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHTML(lesson.title)}</span>
+                <span class="mr-auto text-[11px] font-bold text-slate-400 dark:text-slate-500">${escapeHTML(day.dateLabel)}</span>
+            `;
+
+            const textarea = document.getElementById('lesson-note-textarea');
+            textarea.value = appState.lessonNotes[lessonId] || '';
+            syncQuickChipHighlights();
+
+            const modal = document.getElementById('lesson-note-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => textarea.focus(), 60);
+        }
+
+        function closeLessonNoteModal() {
+            uiState.activeNoteLessonId = null;
+            const modal = document.getElementById('lesson-note-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function syncQuickChipHighlights() {
+            const currentVal = document.getElementById('lesson-note-textarea').value;
+            document.querySelectorAll('#note-quick-chips .note-chip').forEach(chip => {
+                const chipText = chip.getAttribute('data-chip-text');
+                if (currentVal.includes(chipText)) {
+                    chip.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                    chip.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+                } else {
+                    chip.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    chip.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+                }
+            });
+        }
+
+        function bindScheduleEvents() {
+            // Checkbox check/uncheck
+            document.querySelectorAll('.lesson-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const lessonId = e.target.getAttribute('data-lesson-id');
+                    const dayId = e.target.getAttribute('data-day-id');
+                    const isNowChecked = e.target.checked;
+
+                    if (isNowChecked) {
+                        appState.completedIds[lessonId] = true;
+                    } else {
+                        delete appState.completedIds[lessonId];
+                    }
+
+                    persistState();
+                    renderAll();
+
+                    if (isNowChecked) {
+                        playRandomCompletionSound();
+                        // Immediately open Completion Note Modal when checked
+                        openLessonNoteModal(lessonId);
+
+                        // Trigger celebration if day or full schedule is completed
+                        const { totalLessons, completedLessons } = computeStats();
+                        if (completedLessons === totalLessons && totalLessons > 0) {
+                            launchConfetti(140);
+                            showToast('مبروك! أتممت جميع دروس الجدول بالكامل 🏆🎊', 'success');
+                        } else {
+                            const dayObj = appState.days.find(d => d.dayId === dayId);
+                            if (dayObj && dayObj.lessons.length > 0 && dayObj.lessons.every(l => appState.completedIds[l.id])) {
+                                launchConfetti(55);
+                                showToast(`أحسنت! أنهيت كل مهام ${dayObj.dateLabel} 🎉`, 'success');
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Edit Lesson Note buttons
+            document.querySelectorAll('[data-edit-lesson-note]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const lessonId = btn.getAttribute('data-edit-lesson-note');
+                    openLessonNoteModal(lessonId);
+                });
+            });
+        }
+
+        // ==========================================
+        // 7. FEATURE 2: SCHEDULE & SUBJECTS EDITOR
+        // ==========================================
+        function openScheduleEditor() {
+            uiState.editorDaysDraft = JSON.parse(JSON.stringify(appState.days));
+            uiState.editorDayFilter = 'all';
+
+            // Populate "Add New Lesson" day dropdown & "Filter by Day" dropdown
+            const newDaySelect = document.getElementById('editor-new-day');
+            const filterDaySelect = document.getElementById('editor-day-filter');
+
+            newDaySelect.innerHTML = uiState.editorDaysDraft
+                .map(d => `<option value="${d.dayId}">${escapeHTML(d.dateLabel)}</option>`)
+                .join('');
+
+            filterDaySelect.innerHTML = `<option value="all">عرض كل الأيام (${uiState.editorDaysDraft.length} يوم)</option>` +
+                uiState.editorDaysDraft
+                    .map(d => `<option value="${d.dayId}">${escapeHTML(d.dateLabel)} (${d.lessons.length} دروس)</option>`)
+                    .join('');
+
+            document.getElementById('editor-new-title').value = '';
+            renderEditorDaysList();
+
+            const modal = document.getElementById('schedule-editor-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScheduleEditor() {
+            const modal = document.getElementById('schedule-editor-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderEditorDaysList() {
+            const container = document.getElementById('editor-days-list');
+            const filterDayId = uiState.editorDayFilter;
+
+            // Update total counter
+            const totalCount = uiState.editorDaysDraft.reduce((acc, d) => acc + d.lessons.length, 0);
+            document.getElementById('editor-total-counter').textContent = `إجمالي الدروس: ${totalCount} درس`;
+
+            // Keep filter select counts accurate
+            const filterSelect = document.getElementById('editor-day-filter');
+            const currentFilterVal = filterSelect.value;
+            filterSelect.innerHTML = `<option value="all">عرض كل الأيام (${uiState.editorDaysDraft.length} يوم)</option>` +
+                uiState.editorDaysDraft
+                    .map(d => `<option value="${d.dayId}">${escapeHTML(d.dateLabel)} (${d.lessons.length} دروس)</option>`)
+                    .join('');
+            filterSelect.value = currentFilterVal;
+
+            const daysToRender = filterDayId === 'all'
+                ? uiState.editorDaysDraft
+                : uiState.editorDaysDraft.filter(d => d.dayId === filterDayId);
+
+            container.innerHTML = daysToRender.map(day => {
+                const moveOptionsHTML = uiState.editorDaysDraft
+                    .map(targetDay => `<option value="${targetDay.dayId}" ${targetDay.dayId === day.dayId ? 'selected' : ''}>${escapeHTML(targetDay.dateLabel)}</option>`)
+                    .join('');
+
+                const lessonsHTML = day.lessons.length === 0
+                    ? `<div class="text-center py-4 text-xs font-bold text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">لا توجد دروس في هذا اليوم حالياً</div>`
+                    : day.lessons.map((lesson, idx) => `
+                        <div class="editor-lesson-row bg-slate-50 dark:bg-slate-800/70 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 grid grid-cols-1 lg:grid-cols-12 gap-2 items-center transition"
+                             draggable="true"
+                             data-drag-day="${day.dayId}"
+                             data-drag-index="${idx}">
+                            
+                            <!-- Reorder Up/Down + Drag Handle -->
+                            <div class="lg:col-span-1 flex items-center gap-1 justify-between lg:justify-start">
+                                <span title="اسحب لترتيب الدرس" class="cursor-grab text-slate-400 hover:text-slate-600 px-1 select-none">⋮⋮</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" data-move-up="${day.dayId}::${idx}" ${idx === 0 ? 'disabled' : ''} title="تحريك لأعلى" class="p-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs disabled:opacity-30 hover:bg-slate-100">↑</button>
+                                    <button type="button" data-move-down="${day.dayId}::${idx}" ${idx === day.lessons.length - 1 ? 'disabled' : ''} title="تحريك لأسفل" class="p-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs disabled:opacity-30 hover:bg-slate-100">↓</button>
+                                </div>
+                            </div>
+
+                            <!-- 1. Subject Dropdown -->
+                            <div class="lg:col-span-3">
+                                <label class="block lg:hidden text-[10px] font-bold text-slate-400 mb-0.5">المادة:</label>
+                                <select data-edit-subject="${day.dayId}::${lesson.id}" class="w-full p-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                                    <option value="math" ${lesson.subject === 'math' ? 'selected' : ''}>📐 رياضيات</option>
+                                    <option value="science" ${lesson.subject === 'science' ? 'selected' : ''}>🔬 علوم</option>
+                                    <option value="arabic" ${lesson.subject === 'arabic' ? 'selected' : ''}>📖 عربي</option>
+                                    <option value="social" ${lesson.subject === 'social' ? 'selected' : ''}>🌍 دراسات</option>
+                                    <option value="english" ${lesson.subject === 'english' ? 'selected' : ''}>🔤 إنجليزي</option>
+                                </select>
+                            </div>
+
+                            <!-- 2. Lesson Title Input -->
+                            <div class="lg:col-span-4">
+                                <label class="block lg:hidden text-[10px] font-bold text-slate-400 mb-0.5">اسم الدرس:</label>
+                                <input type="text" data-edit-title="${day.dayId}::${lesson.id}" value="${escapeHTML(lesson.title)}" class="w-full p-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                            </div>
+
+                            <!-- 3. Move to Day Dropdown ("نقل إلى يوم") -->
+                            <div class="lg:col-span-3">
+                                <label class="block lg:hidden text-[10px] font-bold text-slate-400 mb-0.5">نقل إلى يوم:</label>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] font-bold text-slate-400 flex-shrink-0 hidden xl:inline">نقل إلى:</span>
+                                    <select data-move-to-day="${day.dayId}::${lesson.id}" title="نقل الدرس إلى يوم آخر" class="w-full p-2 rounded-lg text-xs font-bold bg-blue-50/70 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800 focus:outline-none focus:border-blue-500">
+                                        ${moveOptionsHTML}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 4. Delete Lesson Button -->
+                            <div class="lg:col-span-1 flex justify-end">
+                                <button type="button" data-delete-lesson="${day.dayId}::${lesson.id}" title="حذف الدرس" class="w-full lg:w-auto px-2.5 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold transition flex items-center justify-center gap-1">
+                                    <span>🗑️</span>
+                                    <span class="lg:hidden">حذف</span>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5"
+                         data-drop-day="${day.dayId}">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHTML(day.dateLabel)}</span>
+                                ${renderDayTagBadge(day)}
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                ${day.lessons.length} دروس
+                            </span>
+                        </div>
+                        <div class="space-y-2">
+                            ${lessonsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            bindEditorRowEvents();
+        }
+
+        function bindEditorRowEvents() {
+            // Change Subject
+            document.querySelectorAll('[data-edit-subject]').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const [dayId, lessonId] = e.target.getAttribute('data-edit-subject').split('::');
+                    const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                    const lessonObj = dayObj?.lessons.find(l => l.id === lessonId);
+                    if (lessonObj) {
+                        lessonObj.subject = e.target.value;
+                    }
+                });
+            });
+
+            // Change Lesson Title
+            document.querySelectorAll('[data-edit-title]').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const [dayId, lessonId] = e.target.getAttribute('data-edit-title').split('::');
+                    const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                    const lessonObj = dayObj?.lessons.find(l => l.id === lessonId);
+                    if (lessonObj) {
+                        lessonObj.title = e.target.value;
+                    }
+                });
+            });
+
+            // Move Lesson to Another Day ("نقل إلى يوم")
+            document.querySelectorAll('[data-move-to-day]').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const [fromDayId, lessonId] = e.target.getAttribute('data-move-to-day').split('::');
+                    const toDayId = e.target.value;
+                    if (fromDayId === toDayId) return;
+
+                    const fromDay = uiState.editorDaysDraft.find(d => d.dayId === fromDayId);
+                    const toDay = uiState.editorDaysDraft.find(d => d.dayId === toDayId);
+                    if (!fromDay || !toDay) return;
+
+                    const idx = fromDay.lessons.findIndex(l => l.id === lessonId);
+                    if (idx === -1) return;
+
+                    const [movedLesson] = fromDay.lessons.splice(idx, 1);
+                    toDay.lessons.push(movedLesson);
+
+                    renderEditorDaysList();
+                    showToast(`تم نقل "${movedLesson.title}" إلى ${toDay.dateLabel}`, 'info');
+                });
+            });
+
+            // Reorder Up within Day
+            document.querySelectorAll('[data-move-up]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const [dayId, idxStr] = btn.getAttribute('data-move-up').split('::');
+                    const idx = parseInt(idxStr, 10);
+                    const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                    if (dayObj && idx > 0) {
+                        const temp = dayObj.lessons[idx - 1];
+                        dayObj.lessons[idx - 1] = dayObj.lessons[idx];
+                        dayObj.lessons[idx] = temp;
+                        renderEditorDaysList();
+                    }
+                });
+            });
+
+            // Reorder Down within Day
+            document.querySelectorAll('[data-move-down]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const [dayId, idxStr] = btn.getAttribute('data-move-down').split('::');
+                    const idx = parseInt(idxStr, 10);
+                    const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                    if (dayObj && idx < dayObj.lessons.length - 1) {
+                        const temp = dayObj.lessons[idx + 1];
+                        dayObj.lessons[idx + 1] = dayObj.lessons[idx];
+                        dayObj.lessons[idx] = temp;
+                        renderEditorDaysList();
+                    }
+                });
+            });
+
+            // Delete Lesson
+            document.querySelectorAll('[data-delete-lesson]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const [dayId, lessonId] = btn.getAttribute('data-delete-lesson').split('::');
+                    const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                    if (dayObj) {
+                        dayObj.lessons = dayObj.lessons.filter(l => l.id !== lessonId);
+                        renderEditorDaysList();
+                    }
+                });
+            });
+
+            // Drag & Drop Reordering across or within Days
+            document.querySelectorAll('.editor-lesson-row').forEach(row => {
+                row.addEventListener('dragstart', (e) => {
+                    const dayId = row.getAttribute('data-drag-day');
+                    const index = parseInt(row.getAttribute('data-drag-index'), 10);
+                    uiState.draggedItem = { dayId, index };
+                    row.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                row.addEventListener('dragend', () => {
+                    row.classList.remove('dragging');
+                    uiState.draggedItem = null;
+                });
+            });
+
+            document.querySelectorAll('[data-drop-day]').forEach(dayBox => {
+                dayBox.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                });
+
+                dayBox.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    if (!uiState.draggedItem) return;
+                    const targetDayId = dayBox.getAttribute('data-drop-day');
+                    const { dayId: sourceDayId, index: sourceIndex } = uiState.draggedItem;
+
+                    const sourceDay = uiState.editorDaysDraft.find(d => d.dayId === sourceDayId);
+                    const targetDay = uiState.editorDaysDraft.find(d => d.dayId === targetDayId);
+                    if (!sourceDay || !targetDay) return;
+
+                    const [moved] = sourceDay.lessons.splice(sourceIndex, 1);
+                    if (moved) {
+                        targetDay.lessons.push(moved);
+                        uiState.draggedItem = null;
+                        renderEditorDaysList();
+                    }
+                });
+            });
+        }
+
+        // ==========================================
+        // 8. UI HELPERS, CONFETTI & TOASTS
+        // ==========================================
+        function syncFilterPillsUI() {
+            document.querySelectorAll('.status-filter-btn').forEach(btn => {
+                const val = btn.getAttribute('data-status-filter');
+                if (val === uiState.statusFilter) {
+                    btn.className = 'status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'status-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+                }
+            });
+
+            document.querySelectorAll('.subject-pill').forEach(pill => {
+                const val = pill.getAttribute('data-subject-filter');
+                if (val === uiState.subjectFilter) {
+                    pill.classList.add('ring-2', 'ring-blue-500', 'ring-offset-1', 'dark:ring-offset-slate-900');
+                } else {
+                    pill.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-1', 'dark:ring-offset-slate-900');
+                }
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+            };
+            toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold max-w-sm ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        function launchConfetti(count = 65) {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#f43f5e', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6'];
+            const particles = Array.from({ length: count }, () => ({
+                x: Math.random() * canvas.width,
+                y: -15 - Math.random() * 100,
+                r: 4 + Math.random() * 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 4,
+                vy: 2.5 + Math.random() * 4,
+                angle: Math.random() * 360,
+                spin: (Math.random() - 0.5) * 8
+            }));
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < 105) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function initTheme() {
+            try {
+                if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+
+            document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                try {
+                    localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+                } catch (e) {}
+            });
+        }
+
+        // ==========================================
+        // 9. WIRE ALL GLOBAL EVENT LISTENERS
+        // ==========================================
+        function setupGlobalListeners() {
+            // Print A4 Button
+            document.getElementById('print-btn').addEventListener('click', () => {
+                window.print();
+            });
+
+            // Status Filters
+            document.querySelectorAll('.status-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    uiState.statusFilter = btn.getAttribute('data-status-filter');
+                    syncFilterPillsUI();
+                    renderSchedule();
+                });
+            });
+
+            // Subject Filter Pills
+            document.querySelectorAll('.subject-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    uiState.subjectFilter = pill.getAttribute('data-subject-filter');
+                    syncFilterPillsUI();
+                    renderAll();
+                });
+            });
+
+            // Search Input
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+            searchInput.addEventListener('input', (e) => {
+                uiState.searchQuery = e.target.value;
+                clearSearchBtn.classList.toggle('hidden', !uiState.searchQuery);
+                renderSchedule();
+            });
+            clearSearchBtn.addEventListener('click', () => {
+                uiState.searchQuery = '';
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                renderSchedule();
+            });
+
+            // Empty State Reset Filters
+            document.getElementById('reset-filters-btn').addEventListener('click', () => {
+                uiState.statusFilter = 'all';
+                uiState.subjectFilter = 'all';
+                uiState.searchQuery = '';
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                syncFilterPillsUI();
+                renderAll();
+            });
+
+            // View Mode Switcher
+            const viewTableBtn = document.getElementById('view-table-btn');
+            const viewCardsBtn = document.getElementById('view-cards-btn');
+            viewTableBtn.addEventListener('click', () => {
+                uiState.viewMode = 'table';
+                viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
+                viewCardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
+                renderSchedule();
+            });
+            viewCardsBtn.addEventListener('click', () => {
+                uiState.viewMode = 'cards';
+                viewCardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
+                viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
+                renderSchedule();
+            });
+
+            // Feature 1: Completion Note Modal Controls
+            const noteTextarea = document.getElementById('lesson-note-textarea');
+            noteTextarea.addEventListener('input', syncQuickChipHighlights);
+
+            document.querySelectorAll('#note-quick-chips .note-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const chipText = chip.getAttribute('data-chip-text');
+                    let lines = noteTextarea.value
+                        .split('\n')
+                        .map(l => l.trim())
+                        .filter(Boolean);
+
+                    if (lines.includes(chipText)) {
+                        lines = lines.filter(l => l !== chipText);
+                    } else {
+                        lines.push(chipText);
+                    }
+                    noteTextarea.value = lines.join('\n');
+                    syncQuickChipHighlights();
+                    noteTextarea.focus();
+                });
+            });
+
+            document.getElementById('save-lesson-note-btn').addEventListener('click', () => {
+                const lessonId = uiState.activeNoteLessonId;
+                if (!lessonId) return;
+                const val = noteTextarea.value.trim();
+                if (val) {
+                    appState.lessonNotes[lessonId] = val;
+                    showToast('تم حفظ ملاحظات الدرس بنجاح 📝', 'success');
+                } else {
+                    delete appState.lessonNotes[lessonId];
+                }
+                persistState();
+                renderSchedule();
+                closeLessonNoteModal();
+            });
+
+            document.getElementById('skip-lesson-note-btn').addEventListener('click', closeLessonNoteModal);
+            document.getElementById('close-lesson-note-x').addEventListener('click', closeLessonNoteModal);
+
+            // Feature 2 & 3: Open Schedule & Subjects Editor Modal
+            document.getElementById('open-editor-btn').addEventListener('click', openScheduleEditor);
+            document.getElementById('close-editor-x').addEventListener('click', closeScheduleEditor);
+            document.getElementById('cancel-editor-btn').addEventListener('click', closeScheduleEditor);
+
+            document.getElementById('editor-day-filter').addEventListener('change', (e) => {
+                uiState.editorDayFilter = e.target.value;
+                renderEditorDaysList();
+            });
+
+            document.getElementById('editor-add-lesson-btn').addEventListener('click', () => {
+                const dayId = document.getElementById('editor-new-day').value;
+                const subject = document.getElementById('editor-new-subject').value;
+                const titleInput = document.getElementById('editor-new-title');
+                const title = titleInput.value.trim();
+
+                if (!title) {
+                    showToast('من فضلك اكتب اسم الدرس الجديد أولاً.', 'warning');
+                    titleInput.focus();
+                    return;
+                }
+
+                const dayObj = uiState.editorDaysDraft.find(d => d.dayId === dayId);
+                if (dayObj) {
+                    dayObj.lessons.push({
+                        id: `lesson-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+                        subject,
+                        title
+                    });
+                    titleInput.value = '';
+                    renderEditorDaysList();
+                    showToast(`تمت إضافة "${title}" إلى ${dayObj.dateLabel}`, 'success');
+                }
+            });
+
+            document.getElementById('save-editor-btn').addEventListener('click', () => {
+                // Ensure no blank lesson titles remain
+                uiState.editorDaysDraft.forEach(day => {
+                    day.lessons.forEach(lesson => {
+                        if (!lesson.title || !lesson.title.trim()) {
+                            lesson.title = 'درس بدون عنوان';
+                        } else {
+                            lesson.title = lesson.title.trim();
+                        }
+                    });
+                });
+
+                // Clean up completedIds/notes for deleted lessons
+                const validIds = new Set();
+                uiState.editorDaysDraft.forEach(d => d.lessons.forEach(l => validIds.add(l.id)));
+                Object.keys(appState.completedIds).forEach(id => {
+                    if (!validIds.has(id)) delete appState.completedIds[id];
+                });
+                Object.keys(appState.lessonNotes).forEach(id => {
+                    if (!validIds.has(id)) delete appState.lessonNotes[id];
+                });
+
+                appState.days = uiState.editorDaysDraft;
+                persistState();
+                renderAll();
+                closeScheduleEditor();
+                showToast('تم حفظ تعديلات الجدول والمواد بنجاح ✨', 'success');
+            });
+
+            // Feature 3: Reset Schedule Confirmation Modal
+            const resetModal = document.getElementById('reset-modal');
+            document.getElementById('open-reset-modal-btn').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+                appState = {
+                    days: cloneDefaultSchedule(),
+                    completedIds: {},
+                    lessonNotes: {},
+                    updatedAt: Date.now()
+                };
+                persistState();
+                renderAll();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                showToast('تمت إعادة ضبط الجدول الأصلي بنجاح.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 10. INITIALIZE APP
+        // ==========================================
+        initTheme();
+        loadFromLocalStorage();
+        setupGlobalListeners();
+        syncFilterPillsUI();
+        renderAll();
+        initFirebasePersistence();
+
+// تشغيل صوت عشوائي مرة واحدة عند إنهاء أي درس
+const completionSounds = ['Sound1.mp3', 'Sound2.mp3', 'Sound3.mp3'];
+let activeSound = null;
+
+function playRandomCompletionSound() {
+  if (activeSound) {
+    activeSound.pause();
+    activeSound.currentTime = 0;
+  }
+  const randomIndex = Math.floor(Math.random() * completionSounds.length);
+  activeSound = new Audio(completionSounds[randomIndex]);
+  activeSound.play().catch(() => {});
+}
+    </script>
+</body>
+</html>
