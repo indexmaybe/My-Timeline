@@ -520,12 +520,6 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { 
-            getAuth, 
-            signInWithCustomToken, 
-            signInAnonymously, 
-            onAuthStateChanged 
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { 
             getFirestore, 
             doc, 
             setDoc, 
@@ -778,12 +772,19 @@
             draggedItem: null
         };
 
-        // Firebase References
+        // Firebase References (Live Cross-Device Sync)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBBwOaDHSH3oTt-V6ht10bubz-5bp9XCbQ",
+            authDomain: "my-timeline-1f852.firebaseapp.com",
+            projectId: "my-timeline-1f852",
+            storageBucket: "my-timeline-1f852.firebasestorage.app",
+            messagingSenderId: "477244864057",
+            appId: "1:477244864057:web:7b8ef4c0212fd2c047bfe8",
+            measurementId: "G-3ENEYR4KK8"
+        };
+
         let db = null;
-        let auth = null;
-        let currentUser = null;
         let unsubscribeFirestore = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
         function loadFromLocalStorage() {
             try {
@@ -816,11 +817,9 @@
             appState.updatedAt = Date.now();
             saveToLocalStorage();
 
-            // Guard Firestore operations per Rule 3
-            if (!db || !currentUser) return;
+            if (!db) return;
             try {
-                // Rule 1 Strict Path: /artifacts/{appId}/users/{userId}/{collectionName}/{documentId}
-                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'study_schedule', 'data_v2');
+                const docRef = doc(db, 'schedules', 'shared_main');
                 await setDoc(docRef, {
                     daysJson: JSON.stringify(appState.days),
                     completedIds: appState.completedIds,
@@ -832,65 +831,43 @@
             }
         }
 
-        async function initFirebasePersistence() {
-            if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+        function initFirebasePersistence() {
             try {
-                const firebaseConfig = typeof __firebase_config === 'string'
-                    ? JSON.parse(__firebase_config)
-                    : __firebase_config;
-
                 const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
                 db = getFirestore(app);
 
-                // Rule 3: Authenticate first and await before attaching Firestore listeners
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (unsubscribeFirestore) {
-                        unsubscribeFirestore();
-                        unsubscribeFirestore = null;
-                    }
-                    if (!user) return;
-
-                    const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'study_schedule', 'data_v2');
-                    unsubscribeFirestore = onSnapshot(
-                        docRef,
-                        (snap) => {
-                            if (snap.exists()) {
-                                const data = snap.data();
-                                const remoteUpdated = data.updatedAt || 0;
-                                if (remoteUpdated > appState.updatedAt && data.daysJson) {
-                                    try {
-                                        const parsedDays = JSON.parse(data.daysJson);
-                                        if (Array.isArray(parsedDays) && parsedDays.length > 0) {
-                                            appState = {
-                                                days: parsedDays,
-                                                completedIds: data.completedIds || {},
-                                                lessonNotes: data.lessonNotes || {},
-                                                updatedAt: remoteUpdated
-                                            };
-                                            saveToLocalStorage();
-                                            renderAll();
-                                        }
-                                    } catch (e) {
-                                        console.error('Error parsing daysJson:', e);
+                const docRef = doc(db, 'schedules', 'shared_main');
+                unsubscribeFirestore = onSnapshot(
+                    docRef,
+                    (snap) => {
+                        if (snap.exists()) {
+                            const data = snap.data();
+                            const remoteUpdated = data.updatedAt || 0;
+                            if (remoteUpdated > appState.updatedAt && data.daysJson) {
+                                try {
+                                    const parsedDays = JSON.parse(data.daysJson);
+                                    if (Array.isArray(parsedDays) && parsedDays.length > 0) {
+                                        appState = {
+                                            days: parsedDays,
+                                            completedIds: data.completedIds || {},
+                                            lessonNotes: data.lessonNotes || {},
+                                            updatedAt: remoteUpdated
+                                        };
+                                        saveToLocalStorage();
+                                        renderAll();
                                     }
+                                } catch (e) {
+                                    console.error('Error parsing daysJson:', e);
                                 }
-                            } else if (appState.updatedAt > 0) {
-                                persistState();
                             }
-                        },
-                        (error) => {
-                            console.error('Firestore listener error:', error);
+                        } else if (appState.updatedAt > 0) {
+                            persistState();
                         }
-                    );
-                });
+                    },
+                    (error) => {
+                        console.error('Firestore listener error:', error);
+                    }
+                );
             } catch (err) {
                 console.warn('Firebase unavailable, continuing with localStorage:', err);
             }
@@ -1901,19 +1878,19 @@
         renderAll();
         initFirebasePersistence();
 
-// تشغيل صوت عشوائي مرة واحدة عند إنهاء أي درس
-const completionSounds = ['Sound1.mp3', 'Sound2.mp3', 'Sound3.mp3'];
-let activeSound = null;
+        // تشغيل صوت عشوائي مرة واحدة عند إنهاء أي درس
+        const completionSounds = ['Sound1.mp3', 'Sound2.mp3', 'Sound3.mp3'];
+        let activeSound = null;
 
-function playRandomCompletionSound() {
-  if (activeSound) {
-    activeSound.pause();
-    activeSound.currentTime = 0;
-  }
-  const randomIndex = Math.floor(Math.random() * completionSounds.length);
-  activeSound = new Audio(completionSounds[randomIndex]);
-  activeSound.play().catch(() => {});
-}
+        function playRandomCompletionSound() {
+            if (activeSound) {
+                activeSound.pause();
+                activeSound.currentTime = 0;
+            }
+            const randomIndex = Math.floor(Math.random() * completionSounds.length);
+            activeSound = new Audio(completionSounds[randomIndex]);
+            activeSound.play().catch(() => {});
+        }
     </script>
 </body>
 </html>
