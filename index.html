@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -202,7 +202,7 @@
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 012 2m-6 9l2 2 4-4"></path>
                         </svg>
                     </div>
                     <div>
@@ -876,6 +876,14 @@
         // ==========================================
         // 4. DATA & STATISTICS HELPERS
         // ==========================================
+        const PRIOR_COMPLETED = {
+            science: 4,
+            math: 9,
+            english: 15,
+            arabic: 5,
+            social: 6
+        };
+
         function findLessonById(lessonId) {
             for (const day of appState.days) {
                 const found = day.lessons.find(l => l.id === lessonId);
@@ -885,15 +893,15 @@
         }
 
         function computeStats() {
-            let totalLessons = 0;
-            let completedLessons = 0;
+            let totalLessons = Object.values(PRIOR_COMPLETED).reduce((sum, val) => sum + val, 0);
+            let completedLessons = totalLessons;
 
             const subjectStats = {
-                math: { total: 0, completed: 0 },
-                science: { total: 0, completed: 0 },
-                arabic: { total: 0, completed: 0 },
-                social: { total: 0, completed: 0 },
-                english: { total: 0, completed: 0 }
+                math: { total: PRIOR_COMPLETED.math, completed: PRIOR_COMPLETED.math },
+                science: { total: PRIOR_COMPLETED.science, completed: PRIOR_COMPLETED.science },
+                arabic: { total: PRIOR_COMPLETED.arabic, completed: PRIOR_COMPLETED.arabic },
+                social: { total: PRIOR_COMPLETED.social, completed: PRIOR_COMPLETED.social },
+                english: { total: PRIOR_COMPLETED.english, completed: PRIOR_COMPLETED.english }
             };
 
             appState.days.forEach(day => {
@@ -1656,10 +1664,14 @@
 
         function initTheme() {
             try {
-                if (localStorage.getItem(THEME_STORAGE_KEY) === 'dark') {
+                if (localStorage.getItem(THEME_STORAGE_KEY) === 'light') {
+                    document.documentElement.classList.remove('dark');
+                } else {
                     document.documentElement.classList.add('dark');
                 }
-            } catch (e) {}
+            } catch (e) {
+                document.documentElement.classList.add('dark');
+            }
 
             document.getElementById('theme-toggle-btn').addEventListener('click', () => {
                 const isDark = document.documentElement.classList.toggle('dark');
